@@ -3,88 +3,56 @@ import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
 
+// import your routes
+import personRoutes from "./routes/route.js";
+
 dotenv.config();
 
 const app = express();
 
-// =====================
+// ======================
 // MIDDLEWARE
-// =====================
+// ======================
 app.use(express.json());
 
-// ✅ CORS FIX (allow your Vercel frontend)
 app.use(cors({
   origin: [
     "https://practice-lab-three.vercel.app", // your frontend
-    "http://localhost:5173" // local testing
+    "http://localhost:5173"
   ],
   methods: ["GET", "POST", "PUT", "DELETE"],
   credentials: true
 }));
 
-// =====================
+// ======================
 // DATABASE CONNECTION
-// =====================
+// ======================
+mongoose.set("strictQuery", false);
+
 mongoose.connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
-  .catch(err => console.log("DB ERROR:", err));
+  .catch(err => {
+    console.error("MongoDB error:", err);
+    process.exit(1);
+  });
 
-// =====================
-// MODEL
-// =====================
-const personSchema = new mongoose.Schema({
-  name: String,
-  age: Number,
-  email: String
-});
-
-const Person = mongoose.model("Person", personSchema);
-
-// =====================
+// ======================
 // ROUTES
-// =====================
+// ======================
 
-// test route
+// root test route
 app.get("/", (req, res) => {
-  res.send("API Running");
+  res.send("Server is working ✅");
 });
 
-// GET all persons
-app.get("/api/person", async (req, res) => {
-  try {
-    const data = await Person.find();
-    res.json(data);
-  } catch (err) {
-    res.status(500).json({ message: "Error fetching data" });
-  }
-});
+// use your route.js
+app.use("/api/person", personRoutes);
 
-// ADD person
-app.post("/api/person", async (req, res) => {
-  try {
-    const newPerson = new Person(req.body);
-    await newPerson.save();
-    res.json({ message: "Person added successfully" });
-  } catch (err) {
-    res.status(500).json({ message: "Error adding data" });
-  }
-});
+// ======================
+// SERVER (IMPORTANT)
+// ======================
+const PORT = process.env.PORT || 8080;
 
-// DELETE person
-app.delete("/api/person/:id", async (req, res) => {
-  try {
-    await Person.findByIdAndDelete(req.params.id);
-    res.json({ message: "Deleted successfully" });
-  } catch (err) {
-    res.status(500).json({ message: "Error deleting data" });
-  }
-});
-
-// =====================
-// SERVER
-// =====================
-const PORT = process.env.PORT || 5000;
-
-app.listen(PORT, () => {
-  console.log("Server running on port " + PORT);
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
 });
